@@ -49,3 +49,4 @@ app.*.map.json
 
 # Local copies of the files attached to the GitHub release
 /delivery/
+/HW3.mp4
