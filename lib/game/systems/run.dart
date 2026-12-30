@@ -88,11 +88,17 @@ class Run {
     if (over) return;
     player.tick(dt);
     final oldSpeed = speed;
+    // Integrate the accelerating and constant-speed sections separately.
+    double metres(double seconds) {
+      final a = min(seconds, (maxSpeed - oldSpeed) / .12);
+      return oldSpeed * a + .06 * a * a + maxSpeed * (seconds - a);
+    }
+
     elapsed += dt;
-    final travel = dt * (oldSpeed + speed) / 2;
+    final travel = metres(dt);
     distance += travel;
-    final twice = (timers[Prop.doubleScore] ?? 0).clamp(0, dt);
-    points += (travel + twice * oldSpeed) * 10;
+    final twice = min(timers[Prop.doubleScore] ?? 0.0, dt);
+    points += (travel + metres(twice)) * 10;
     immunity = max(0, immunity - dt);
     timers.updateAll((_, value) => max(0, value - dt));
   }
