@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,16 @@ import 'ui/style.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final (name, file) in const [
+      ('Vazirmatn', 'vazirmatn-OFL.txt'),
+      ('Lilita One', 'lilitaone-OFL.txt'),
+      ('Google Material Icons', 'materialicons_license.txt'),
+    ]) {
+      final text = await rootBundle.loadString('assets/fonts/$file');
+      yield LicenseEntryWithLineBreaks([name], text);
+    }
+  });
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final prefs = await SharedPreferences.getInstance();
@@ -26,7 +37,7 @@ class RushApp extends StatelessWidget {
     title: 'Sharif Rush',
     theme: ThemeData(
       fontFamily: 'Vazir',
-      scaffoldBackgroundColor: ink,
+      scaffoldBackgroundColor: paper,
       colorScheme: ColorScheme.fromSeed(seedColor: ink),
     ),
     home: Directionality(
@@ -75,6 +86,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    backgroundColor: ink,
     body: Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(

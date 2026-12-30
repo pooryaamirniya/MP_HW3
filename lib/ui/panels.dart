@@ -185,6 +185,29 @@ Widget guidePanel(VoidCallback close) => Sheet(
         _ => _powers(),
       },
     ),
+    const SizedBox(height: 10),
+    Builder(
+      builder: (context) => GameButton(
+        height: 46,
+        radius: 15,
+        color: Colors.white,
+        onTap: () => showLicensePage(
+          context: context,
+          applicationName: 'Sharif Rush',
+          applicationVersion: '1.1.0',
+          applicationIcon: const Emblem(Prop.book, size: 46),
+          applicationLegalese:
+              'طراحی اختصاصی محیط و شخصیت‌ها با Canvas\n'
+              'موسیقی ساخته‌شده با OpenAI Sound\n'
+              'هفت افکت صوتی تولیدشده برای بازی',
+        ),
+        child: const GameLabel(
+          'منابع و مجوزها',
+          icon: Icons.info_outline_rounded,
+          size: 15,
+        ),
+      ),
+    ),
   ],
 );
 
@@ -287,6 +310,11 @@ Widget _powers() => Column(
       (Prop.magnet, 'آهنربا', 'وسایل هر سه لاین را جذب می‌کند.'),
       (Prop.star, 'ستاره', 'از همهٔ موانع سالم رد می‌شوی.'),
       (Prop.doubleScore, 'امتیاز دوبرابر', 'هر متر ۲۰ امتیاز می‌گیری.'),
+      (
+        Prop.dash,
+        'شتاب دوبرابر',
+        'سرعت دوبرابر و عبور امن از موانع، با ۱٫۲۵ ثانیه محافظت اضافه.',
+      ),
     ])
       _tile(
         leading: Emblem(prop, size: 41),

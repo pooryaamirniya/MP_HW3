@@ -1,7 +1,7 @@
 name: sharif_rush
 description: An offline, three-lane campus runner built with Flutter and Flame.
 publish_to: none
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.13.0
@@ -20,6 +20,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/vazirmatn-OFL.txt
+    - assets/fonts/lilitaone-OFL.txt
+    - assets/fonts/materialicons_license.txt
   fonts:
     - family: Vazir
       fonts:

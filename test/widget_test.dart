@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sharif_rush/game/art/props.dart';
 import 'package:sharif_rush/game/sharif_rush_game.dart';
+import 'package:sharif_rush/game/systems/course.dart';
 import 'package:sharif_rush/main.dart';
 import 'package:sharif_rush/models/profile.dart';
 import 'package:sharif_rush/ui/round.dart';
@@ -33,6 +35,70 @@ Future<void> advance(WidgetTester tester, int ticks) async {
 }
 
 void main() {
+  testWidgets('jump, slide and fast repeated swipes respect lane limits', (
+    tester,
+  ) async {
+    await launch(tester, const Size(412, 915));
+    await tap(tester, 'play');
+    final player = currentGame(tester).run.player;
+    for (final dx in [-110.0, 110.0]) {
+      for (int i = 0; i < 4; i++) {
+        await tester.dragFrom(const Offset(205, 500), Offset(dx, 0));
+      }
+      await advance(tester, 4);
+      expect(player.x, dx.sign);
+    }
+    await tester.dragFrom(const Offset(180, 530), const Offset(0, -95));
+    await advance(tester, 3);
+    expect(player.jump, greaterThan(.5));
+    await tester.dragFrom(const Offset(180, 530), const Offset(0, 95));
+    await advance(tester, 2);
+    expect(player.jump, 0);
+    expect(player.slide, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('pause freezes all active effects, including dash protection', (
+    tester,
+  ) async {
+    await launch(tester, const Size(768, 1024));
+    await tap(tester, 'play');
+    final run = currentGame(tester).run;
+    for (final power in powers) {
+      run.encounter(Placement(0, 0, power));
+    }
+    await advance(tester, 5);
+    final timers = Map<Prop, double>.of(run.timers);
+    final protection = run.dashProtection;
+    final distance = run.distance;
+    await tap(tester, 'pause');
+    await tester.pump(const Duration(seconds: 12));
+    expect(run.timers, timers);
+    expect(run.shield, isTrue);
+    expect(run.dashProtection, protection);
+    expect(run.distance, distance);
+    await tap(tester, 'resume');
+    await advance(tester, 3);
+    expect(run.distance, greaterThan(distance));
+    expect(run.dashProtection, lessThan(protection));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('narrow screens show each guide tab and the full set of powers', (
+    tester,
+  ) async {
+    await launch(tester, const Size(320, 568));
+    await tester.tap(find.text('راهنما'));
+    await tester.pumpAndSettle();
+    for (final tab in ['سکه‌ها', 'قدرت‌ها']) {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('شتاب دوبرابر'), findsOneWidget);
+    expect(find.text('منابع و مجوزها'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('menu, swipes, pause, Home, Back and restart', (tester) async {
     await launch(tester, const Size(360, 800));
     await tap(tester, 'play');
