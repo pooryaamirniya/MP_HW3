@@ -16,19 +16,19 @@ abstract class _RoadObject extends _ScenePart {
       final event = run.encounter(placement);
       switch (event) {
         case Event.hit:
-          game.effects.burst('-1', const Color(0xffff555b));
+          game._effects.burst('-1', const Color(0xffff555b));
           game.sound('hit');
           removeFromParent();
         case Event.block:
-          game.effects.burst('سپر', const Color(0xff70f5ff));
+          game._effects.burst('سپر', const Color(0xff70f5ff));
           game.sound('power');
           removeFromParent();
         case Event.coin:
-          game.effects.burst('+${prices[prop]}', const Color(0xffffe253));
+          game._effects.burst('+${prices[prop]}', const Color(0xffffe253));
           game.sound('coin');
           removeFromParent();
         case Event.power:
-          game.effects.burst(powerNames[prop]!, const Color(0xff74fff0));
+          game._effects.burst(powerNames[prop]!, const Color(0xff74fff0));
           game.sound('power');
           removeFromParent();
         case Event.miss:

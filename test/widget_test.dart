@@ -116,6 +116,42 @@ void main() {
     },
   );
 
+  testWidgets('collect five items, pause, magnet and three predictable hits', (
+    tester,
+  ) async {
+    final profile = await launch(tester, const Size(360, 780));
+    await tap(tester, 'play');
+    final game = currentGame(tester);
+    Future<void> reach(double metres) async {
+      for (int i = 0; i < 100 && game.run.distance < metres; i++) {
+        await advance(tester, 1);
+      }
+      expect(game.run.distance, greaterThanOrEqualTo(metres));
+    }
+
+    await reach(20);
+    await tester.dragFrom(const Offset(135, 500), const Offset(130, 0));
+    await reach(54);
+    expect(game.run.coins, 120);
+    expect(game.run.lives, 3);
+    expect(game.banner, isNotNull);
+    await tap(tester, 'pause');
+    await advance(tester, 10);
+    await tap(tester, 'resume');
+    await reach(62);
+    expect(game.run.boosts, 1);
+    await tester.dragFrom(const Offset(210, 500), const Offset(-130, 0));
+    await reach(73);
+    expect(game.run.lives, 2);
+    await reach(93);
+    expect(game.run.lives, 1);
+    await advance(tester, 26);
+    expect(game.run.over, isTrue);
+    expect(game.run.coins, 170);
+    expect(profile.coins, 170);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('small-screen guide, records and shop', (tester) async {
     final profile = await launch(tester, const Size(320, 600));
     for (final tab in ['راهنما', 'رکوردها', 'فروشگاه']) {

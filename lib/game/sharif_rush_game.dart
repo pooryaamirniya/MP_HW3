@@ -31,7 +31,8 @@ class SharifRushGame extends FlameGame {
   final course = Course(Random());
   final phase = ValueNotifier(Phase.running);
   final hud = ValueNotifier(0);
-  final effects = _Effects();
+  final _effects = _Effects();
+  Mission? get banner => _effects.missionTime > 0 ? _effects.mission : null;
   bool newRecord = false;
   double _hudElapsed = 0;
   bool get running => phase.value == Phase.running;
@@ -39,7 +40,7 @@ class SharifRushGame extends FlameGame {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    await addAll([_Environment(), _Runner(), _Chaser(), effects]);
+    await addAll([_Environment(), _Runner(), _Chaser(), _effects]);
     _spawn(Course.opening);
     if (running) sound('play');
   }
@@ -108,8 +109,8 @@ class SharifRushGame extends FlameGame {
       super.update(step);
       final mission = run.claimMission();
       if (mission != null) {
-        effects.mission = mission;
-        effects.missionTime = 1.65;
+        _effects.mission = mission;
+        _effects.missionTime = 1.65;
         sound('power');
       }
       _hudElapsed += step;
@@ -131,6 +132,8 @@ class SharifRushGame extends FlameGame {
 
   @override
   void onDispose() {
+    // FlameGame.dispose runs onRemove on the children, including campus text.
+    dispose();
     hud.dispose();
     phase.dispose();
     super.onDispose();

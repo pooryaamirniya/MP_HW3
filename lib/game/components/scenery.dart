@@ -67,19 +67,6 @@ class _Effects extends _ScenePart {
       );
       c.restore();
     }
-    if (missionTime > 0) {
-      c.save();
-      c.translate(w * .5, h * .21);
-      _text(
-        c,
-        'مأموریت کامل شد!  +${mission!.reward} سکه',
-        0,
-        unit * .053,
-        const Color(0xffffe64d),
-        min(1, missionTime * 3),
-      );
-      c.restore();
-    }
   }
 
   void _text(
@@ -108,11 +95,16 @@ class _Effects extends _ScenePart {
             foreground: brush,
           ),
         ),
-        textDirection: label == text && RegExp('[0-9]').hasMatch(text)
+        textDirection: text.startsWith('+') || text.startsWith('-')
             ? TextDirection.ltr
             : TextDirection.rtl,
       )..layout();
-      painter.paint(c, Offset(-painter.width / 2, y - painter.height / 2));
+      final edge = (painter.width - w) / 2 + size * .3;
+      final center = (.269 * w * x).clamp(edge, -edge) - .269 * w * x;
+      painter.paint(
+        c,
+        Offset(center - painter.width / 2, y - painter.height / 2),
+      );
       painter.dispose();
     }
   }

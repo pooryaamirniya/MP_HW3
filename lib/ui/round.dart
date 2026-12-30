@@ -212,6 +212,43 @@ class _Hud extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (game.banner case final mission?)
+                  IgnorePointer(
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: mint,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: ink, width: 2),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: ink,
+                              size: 19,
+                            ),
+                            const SizedBox(width: 5),
+                            Text('مأموریت کامل شد', style: type(14)),
+                            const SizedBox(width: 10),
+                            const Emblem(Prop.coin, size: 20),
+                            Text(
+                              '+${mission.reward}',
+                              style: number(18, ink),
+                              textDirection: TextDirection.ltr,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             );
           },

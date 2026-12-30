@@ -11,8 +11,9 @@ void paintPerson(
   double jump = 0,
   double slide = 0,
   double lean = 0,
+  int outfit = 0,
 }) {
-  _Person(canvas, skin, front).draw(phase, jump, slide, lean);
+  _Person(canvas, skin, front, outfit).draw(phase, jump, slide, lean);
 }
 
 // Jacket, shaded fabric, trims, backpack and shadow, skin and shadow.
@@ -83,12 +84,31 @@ const _outfits = <_Colors>[
   ),
 ];
 
+_Colors _costume(int skin, int outfit) {
+  final base = _outfits[skin];
+  if (outfit == 0) return base;
+  final coral = outfit == 1;
+  return (
+    top: coral ? 0xff494a : 0x15c9b0,
+    fold: coral ? 0xb51d53 : 0x167380,
+    trim: coral ? 0xffdd3e : 0xff9a22,
+    bag: coral ? 0x6759dd : 0xffaf29,
+    pocket: coral ? 0x373480 : 0xcd5d1b,
+    face: base.face,
+    shade: base.shade,
+  );
+}
+
+Color jacketColor(int skin, int outfit) =>
+    Color(0xff000000 | _costume(skin, outfit).top);
+
 const _ink = 0x161b3a;
 const _white = 0xfffdfa;
 const _gold = 0xffcf27;
 
 class _Person {
-  _Person(this.c, this.skin, this.front) : colors = _outfits[skin];
+  _Person(this.c, this.skin, this.front, int outfit)
+    : colors = _costume(skin, outfit);
 
   final Canvas c;
   final int skin;

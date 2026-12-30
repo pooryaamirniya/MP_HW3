@@ -55,7 +55,10 @@ Widget _character(Profile profile, int id) {
     ),
     child: Row(
       children: [
-        CustomPaint(size: const Size(75, 96), painter: _Portrait(id)),
+        CustomPaint(
+          size: const Size(75, 96),
+          painter: _Portrait(id, profile.outfits[id]),
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -69,17 +72,7 @@ Widget _character(Profile profile, int id) {
               Text(person.description, style: type(13, muted, 700)),
               const SizedBox(height: 5),
               if (selected)
-                const SizedBox(
-                  height: 44,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: GameLabel(
-                      'انتخاب شده',
-                      icon: Icons.check_circle_rounded,
-                      size: 15,
-                    ),
-                  ),
-                )
+                _wardrobe(profile, id)
               else
                 GameButton(
                   height: 46,
@@ -105,9 +98,47 @@ Widget _character(Profile profile, int id) {
   );
 }
 
+Widget _wardrobe(Profile profile, int id) => FittedBox(
+  fit: BoxFit.scaleDown,
+  alignment: Alignment.centerRight,
+  child: Row(
+    children: [
+      const Icon(Icons.check_circle_rounded, color: ink, size: 18),
+      const SizedBox(width: 4),
+      Text('لباس', style: type(15)),
+      for (final (i, name) in ['اصلی', 'مرجانی', 'فیروزه‌ای'].indexed)
+        Semantics(
+          button: true,
+          label: 'لباس $name',
+          selected: profile.outfits[id] == i,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => profile.changeOutfit(id, i),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: jacketColor(id, i),
+                border: Border.all(
+                  width: profile.outfits[id] == i ? 3 : 1,
+                  color: ink,
+                ),
+              ),
+              child: profile.outfits[id] == i
+                  ? const Icon(Icons.check_rounded, color: ink, size: 19)
+                  : null,
+            ),
+          ),
+        ),
+    ],
+  ),
+);
+
 class _Portrait extends CustomPainter {
-  const _Portrait(this.id);
-  final int id;
+  const _Portrait(this.id, this.outfit);
+  final int id, outfit;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -126,12 +157,19 @@ class _Portrait extends CustomPainter {
       Paint()..color = const Color(0x3016234b),
     );
     canvas.scale(.94);
-    paintPerson(canvas, skin: id, phase: id.isEven ? 1.15 : -1.15, front: true);
+    paintPerson(
+      canvas,
+      skin: id,
+      outfit: outfit,
+      phase: id.isEven ? 1.15 : -1.15,
+      front: true,
+    );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_Portrait oldDelegate) => id != oldDelegate.id;
+  bool shouldRepaint(_Portrait oldDelegate) =>
+      id != oldDelegate.id || outfit != oldDelegate.outfit;
 }
 
 Widget guidePanel(VoidCallback close) => Sheet(
@@ -274,7 +312,7 @@ Widget rankPanel(Profile profile, VoidCallback close) => Sheet(
       Center(
         child: CustomPaint(
           size: const Size(75, 96),
-          painter: _Portrait(profile.runner),
+          painter: _Portrait(profile.runner, profile.outfits[profile.runner]),
         ),
       ),
       const SizedBox(height: 14),

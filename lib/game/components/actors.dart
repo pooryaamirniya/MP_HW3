@@ -48,6 +48,7 @@ class _Runner extends _ScenePart {
     paintPerson(
       c,
       skin: game.profile.runner,
+      outfit: game.profile.outfits[game.profile.runner],
       phase: run.distance * 1.72,
       lean: motion.lean,
       jump: motion.jump,
@@ -82,6 +83,7 @@ class _Chaser extends _ScenePart {
     paintPerson(
       c,
       skin: game.profile.chaser,
+      outfit: game.profile.outfits[game.profile.chaser],
       phase: run.distance * 1.59 + 1,
       lean: (run.player.x - _x).clamp(-1, 1),
     );

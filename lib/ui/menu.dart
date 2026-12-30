@@ -60,9 +60,7 @@ class _MenuState extends State<Menu> with SingleTickerProviderStateMixin {
           children: [
             RepaintBoundary(child: CustomPaint(painter: _Background(_art))),
             RepaintBoundary(
-              child: CustomPaint(
-                painter: _Hero(profile.runner, profile.chaser, _animation),
-              ),
+              child: CustomPaint(painter: _Hero(profile, _animation)),
             ),
             SafeArea(
               child: LayoutBuilder(
@@ -247,8 +245,8 @@ class _Background extends CustomPainter {
 }
 
 class _Hero extends CustomPainter {
-  _Hero(this.runner, this.chaser, this.animation) : super(repaint: animation);
-  final int runner, chaser;
+  _Hero(this.profile, this.animation) : super(repaint: animation);
+  final Profile profile;
   final Animation<double> animation;
   @override
   void paint(Canvas c, Size size) {
@@ -268,13 +266,19 @@ class _Hero extends CustomPainter {
       );
       c.save();
       c.scale(width * .01);
-      paintPerson(c, skin: skin, front: true, phase: phase);
+      paintPerson(
+        c,
+        skin: skin,
+        outfit: profile.outfits[skin],
+        front: true,
+        phase: phase,
+      );
       c.restore();
     }
 
     c.save();
     c.translate(u * .167, -h * .147);
-    person(chaser, u * .259, 3 * time + 4);
+    person(profile.chaser, u * .259, 3 * time + 4);
     c.restore();
     for (final item in [
       (Prop.book, -.313, -.242, -.34, .138),
@@ -293,10 +297,9 @@ class _Hero extends CustomPainter {
       c.restore();
     }
     c.translate(-u * .046, 0);
-    person(runner, u * .55, 3 * time + 1);
+    person(profile.runner, u * .55, 3 * time + 1);
   }
 
   @override
-  bool shouldRepaint(_Hero oldDelegate) =>
-      runner != oldDelegate.runner || chaser != oldDelegate.chaser;
+  bool shouldRepaint(_Hero oldDelegate) => true;
 }

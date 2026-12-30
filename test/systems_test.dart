@@ -294,6 +294,17 @@ void main() {
       expect((await reload()).coins, 500);
     });
 
+    test('outfits belong to individual unlocked characters', () async {
+      profile.changeOutfit(1, 2);
+      expect(profile.outfits[1], 0);
+      profile.changeOutfit(0, 1);
+      profile.changeOutfit(3, 2);
+      profile.changeOutfit(3, 4);
+      final restored = await reload();
+      expect(restored.outfits, [1, 0, 0, 2, 0, 0]);
+      expect(restored.coins, 0);
+    });
+
     test(
       'rapid saves preserve balance, best score and top five runs',
       () async {

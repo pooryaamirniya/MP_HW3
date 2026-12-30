@@ -31,6 +31,10 @@ class Profile extends ChangeNotifier {
     owned.addAll((map['owned'] as List).cast<int>());
     runner = map['runner'] as int;
     chaser = map['chaser'] as int;
+    final savedOutfits = map['outfits'] as List?;
+    if (savedOutfits != null && savedOutfits.length == cast.length) {
+      outfits.setAll(0, savedOutfits.cast<int>());
+    }
   }
 
   static const _key = 'rush.profile.v1';
@@ -38,6 +42,7 @@ class Profile extends ChangeNotifier {
   int coins = 0, best = 0, runner = 0, chaser = 3;
   final owned = {0, 3};
   final leaders = <int>[];
+  final outfits = List.filled(cast.length, 0);
   bool sound = true;
   Future<void> saved = Future.value();
 
@@ -56,6 +61,12 @@ class Profile extends ChangeNotifier {
     }
     _save();
     return true;
+  }
+
+  void changeOutfit(int id, int outfit) {
+    if (!owned.contains(id) || outfit < 0 || outfit > 2) return;
+    outfits[id] = outfit;
+    _save();
   }
 
   void toggleSound() {
@@ -83,6 +94,7 @@ class Profile extends ChangeNotifier {
       'best': best,
       'coins': coins,
       'owned': owned.toList(),
+      'outfits': outfits,
       'runner': runner,
       'chaser': chaser,
       'sound': sound,
