@@ -177,6 +177,18 @@ void main() {
     });
 
     test('multiplier doubles only the active portion of a tick', () {
+      // The speed cap and multiplier expiry occur within the same long tick.
+      final single = Run()..advance(64);
+      final split = Run()..advance(64);
+      cross(single, Prop.doubleScore);
+      cross(split, Prop.doubleScore);
+      single.advance(9);
+      for (var i = 0; i < 36; i++) {
+        split.advance(.25);
+      }
+      expect(single.distance, closeTo(split.distance, 1e-8));
+      expect(single.points, closeTo(split.points, 1e-8));
+
       final run = Run()..advance(70);
       final before = run.points;
       expect(cross(run, Prop.doubleScore), Event.power);
