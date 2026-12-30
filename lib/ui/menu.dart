@@ -118,7 +118,7 @@ class _MenuState extends State<Menu> with SingleTickerProviderStateMixin {
                       Positioned(
                         top: h * .091,
                         width: w * .92,
-                        height: h * .181,
+                        height: h * .165,
                         child: const CustomPaint(painter: RushLogo()),
                       ),
                       Positioned(
