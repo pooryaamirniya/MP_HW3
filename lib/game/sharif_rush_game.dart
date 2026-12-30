@@ -21,14 +21,15 @@ part 'components/scenery.dart';
 enum Phase { running, paused, finished }
 
 class SharifRushGame extends FlameGame {
-  SharifRushGame(this.profile) {
+  SharifRushGame(this.profile, {Course? course})
+    : course = course ?? Course(Random()) {
     // A resumed activity must wait for an explicit tap on Resume.
     pauseWhenBackgrounded = false;
   }
   final Profile profile;
   final audio = GameAudio();
   final run = Run();
-  final course = Course(Random());
+  final Course course;
   final phase = ValueNotifier(Phase.running);
   final hud = ValueNotifier(0);
   final _effects = _Effects();
@@ -104,7 +105,7 @@ class SharifRushGame extends FlameGame {
       remaining -= step;
       run.advance(step);
       if (course.nextMetre <= run.distance + 55) {
-        _spawn(course.nextRow(run.speed));
+        _spawn(course.nextRow(run.baseSpeed));
       }
       super.update(step);
       final mission = run.claimMission();

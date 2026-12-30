@@ -44,6 +44,34 @@ void main() {
       expect(run.lives, 3);
     });
 
+    test('a lane boundary has exactly one owner even with a shield', () {
+      for (final (direction, neighbour) in [
+        (Action.left, -1),
+        (Action.right, 1),
+      ]) {
+        final run = Run();
+        cross(run, Prop.shield);
+        run.player.move(direction);
+        run.advance(RunnerMotion.laneTime / 2);
+        expect(run.player.x, neighbour / 2);
+        expect(cross(run, Prop.bin, 0), Event.miss);
+        expect(cross(run, Prop.bin, neighbour), Event.block);
+        expect(run.shield, isFalse);
+        expect(run.lives, 3);
+      }
+    });
+
+    test('grace expires at the 90th frame at 60 Hz', () {
+      final run = Run();
+      cross(run, Prop.cone);
+      for (int i = 0; i < 89; i++) {
+        run.advance(1 / 60);
+      }
+      expect(cross(run, Prop.bin), Event.dodge);
+      run.advance(1 / 60);
+      expect(cross(run, Prop.bin), Event.hit);
+    });
+
     test('jump clears low obstacles and slide clears overhead arches', () {
       final run = Run();
       expect(run.player.move(Action.jump), isTrue);
@@ -176,6 +204,36 @@ void main() {
       expect(run.coins, 25);
     });
 
+    test('dash caps speed, protects the player and gives time to recover', () {
+      final run = Run()..advance(70);
+      cross(run, Prop.shield);
+      cross(run, Prop.dash);
+      final distance = run.distance, points = run.points;
+      expect(run.speed, Run.maxSpeed);
+      run.advance(2.99);
+      expect(cross(run, Prop.bin), Event.dodge);
+      run.advance(.01);
+      expect(run.distance - distance, closeTo(3 * Run.maxSpeed, 1e-8));
+      expect(run.points - points, closeTo(30 * Run.maxSpeed, 1e-8));
+      expect(run.speed, Run.normalLimit);
+      expect(run.dashProtection, closeTo(Run.dashRecovery, 1e-9));
+      expect(Run.dashRecovery, greaterThan(.6 + 2 * RunnerMotion.laneTime));
+      expect(cross(run, Prop.bin), Event.dodge);
+      run.advance(Run.dashRecovery);
+      expect(cross(run, Prop.bin), Event.block);
+    });
+
+    test('dash and score multiplier only stack for the overlap', () {
+      final run = Run()..advance(70);
+      cross(run, Prop.doubleScore);
+      run.advance(7);
+      cross(run, Prop.dash);
+      final points = run.points;
+      run.advance(4);
+      // 1 second at x4, 2 at x2 and 1 at x1, all at cruise limit.
+      expect(run.points - points, closeTo(Run.normalLimit * 10 * 9, 1e-8));
+    });
+
     test('multiplier doubles only the active portion of a tick', () {
       // The speed cap and multiplier expiry occur within the same long tick.
       final single = Run()..advance(64);
@@ -222,10 +280,10 @@ void main() {
     test('random rows keep a continuous route even at maximum speed', () {
       // Allow 600 ms to react, then cross both lanes from a worst-case start.
       expect(
-        Course.minGap / Run.maxSpeed,
+        Course.minGap / Run.normalLimit,
         greaterThan(.6 + 2 * RunnerMotion.laneTime),
       );
-      for (final speed in [9.0, 13.0, Run.maxSpeed]) {
+      for (final speed in [9.0, 13.0, Run.normalLimit]) {
         final course = Course(Random(471));
         var previousSafe = Course.opening.last.lane;
         for (var i = 0; i < 250; i++) {
@@ -245,6 +303,19 @@ void main() {
         }
       }
     });
+  });
+
+  test('each randomized set includes all five powers', () {
+    final course = Course(Random(15));
+    for (int set = 0; set < 10; set++) {
+      final drops = <Prop>[];
+      for (int i = 0; i < 20; i++) {
+        drops.addAll(
+          course.nextRow(13).map((p) => p.prop).where(powers.contains),
+        );
+      }
+      expect(drops, unorderedEquals(powers));
+    }
   });
 
   group('Local profile', () {

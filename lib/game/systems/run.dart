@@ -7,6 +7,9 @@ enum Action { left, right, jump, slide }
 
 enum Event { coin, power, hit, block, miss, dodge }
 
+// Clamp accumulated floating-point residue at the exact expiry frame.
+double _remaining(double time, double dt) => time - dt < 1e-9 ? 0 : time - dt;
+
 class RunnerMotion {
   static const laneTime = .16, airtime = .78, slideTime = .70;
   int lane = 0;
@@ -39,8 +42,8 @@ class RunnerMotion {
     final dx = (lane - x).clamp(-dt / laneTime, dt / laneTime);
     x += dx;
     if (dt > 0) lean += (dx * laneTime / dt - lean) * min(1.0, dt * 15);
-    _jump = max(0, _jump - dt);
-    _slide = max(0, _slide - dt);
+    _jump = _remaining(_jump, dt);
+    _slide = _remaining(_slide, dt);
   }
 }
 
@@ -59,23 +62,28 @@ const missions = [
 /// Simulation units are metres and seconds. Painting and device coordinates
 /// never enter the collision or scoring rules.
 class Run {
-  static const maxSpeed = 17.0, grace = 1.5;
+  static const normalLimit = 17.0, maxSpeed = normalLimit * 2;
+  static const grace = 1.5, dashRecovery = 1.25;
   static const durations = {
     Prop.magnet: 8.0,
     Prop.star: 5.0,
     Prop.doubleScore: 8.0,
+    Prop.dash: 3.0,
   };
   final player = RunnerMotion();
   final timers = <Prop, double>{};
   final completed = <int>{};
   double elapsed = 0, distance = 0, points = 0, immunity = 0;
+  double strideDistance = 0, dashProtection = 0;
   int lives = 3, coins = 0, items = 0, boosts = 0;
   bool shield = false;
 
-  double get speed => min(maxSpeed, 9.0 + .12 * elapsed);
+  double get baseSpeed => min(normalLimit, 9.0 + .12 * elapsed);
+  double get speed => active(Prop.dash) ? 2 * baseSpeed : baseSpeed;
   int get score => points.floor();
   bool get over => lives == 0;
-  bool get invincible => immunity > 0 || active(Prop.star);
+  bool get invincible =>
+      immunity > 0 || dashProtection > 0 || active(Prop.star);
   bool active(Prop prop) =>
       prop == Prop.shield ? shield : (timers[prop] ?? 0) > 0;
   int progress(int i) => switch (i) {
@@ -87,20 +95,26 @@ class Run {
   void advance(double dt) {
     if (over) return;
     player.tick(dt);
-    final oldSpeed = speed;
+    final oldSpeed = baseSpeed;
     // Integrate the accelerating and constant-speed sections separately.
     double metres(double seconds) {
-      final a = min(seconds, (maxSpeed - oldSpeed) / .12);
-      return oldSpeed * a + .06 * a * a + maxSpeed * (seconds - a);
+      final a = min(seconds, (normalLimit - oldSpeed) / .12);
+      return oldSpeed * a + .06 * a * a + normalLimit * (seconds - a);
     }
 
     elapsed += dt;
-    final travel = metres(dt);
+    // Each bonus adds one extra copy of just the distance for which it
+    // was active. This also handles two effects expiring in the same step.
+    final dash = min(timers[Prop.dash] ?? 0.0, dt);
+    final normal = metres(dt);
+    strideDistance += normal;
+    final travel = normal + metres(dash);
     distance += travel;
     final twice = min(timers[Prop.doubleScore] ?? 0.0, dt);
-    points += (travel + metres(twice)) * 10;
-    immunity = max(0, immunity - dt);
-    timers.updateAll((_, value) => max(0, value - dt));
+    points += (travel + metres(twice) + metres(min(twice, dash))) * 10;
+    immunity = _remaining(immunity, dt);
+    dashProtection = _remaining(dashProtection, dt);
+    timers.updateAll((_, value) => _remaining(value, dt));
   }
 
   Mission? claimMission() {
@@ -118,7 +132,8 @@ class Run {
   Event encounter(Placement placement) {
     final prop = placement.prop;
     final vacuum = active(Prop.magnet) && prices.containsKey(prop);
-    if (over || (!vacuum && (placement.lane - player.x).abs() > .49)) {
+    // Exactly one lane owns each point, including the two midpoints.
+    if (over || (!vacuum && placement.lane != player.x.round())) {
       return Event.miss;
     }
     if (prices.containsKey(prop)) {
@@ -132,6 +147,9 @@ class Run {
         shield = true;
       } else {
         timers[prop] = durations[prop]!;
+        if (prop == Prop.dash) {
+          dashProtection = durations[prop]! + dashRecovery;
+        }
       }
       return Event.power;
     }

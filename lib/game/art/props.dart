@@ -15,6 +15,7 @@ enum Prop {
   magnet,
   star,
   doubleScore,
+  dash,
   coin,
   heart,
   trophy,
@@ -79,6 +80,8 @@ class _Art {
         _star();
       case Prop.doubleScore:
         _multiplier();
+      case Prop.dash:
+        _dash();
       case Prop.coin:
         _coin();
       case Prop.heart:
@@ -487,6 +490,34 @@ class _Art {
       _fill(_box(x, -79, 22, 18, 2), _ice, 4);
       _line(x + 6, -74, x + 6, -67, _white, 5);
     }
+  }
+
+  void _dash() {
+    _line(-42, -55, -12, -55, _ink, 11);
+    _line(-42, -55, -12, -55, 0xff70bc, 5);
+    _line(-47, -38, -17, -38, _ink, 11);
+    _line(-47, -38, -17, -38, 0xff70bc, 5);
+    final bolt = _polygon([
+      4,
+      -86,
+      43,
+      -86,
+      15,
+      -53,
+      41,
+      -53,
+      -18,
+      -4,
+      -5,
+      -38,
+      -29,
+      -38,
+    ]);
+    _fill(bolt, 0x7d4be6, 8);
+    _fill(_polygon([4, -86, 43, -86, -29, -38]), 0xd989ff);
+    _fill(_polygon([-18, -4, 41, -53, 7, -46]), 0xff79be);
+    _stroke(bolt, _white, 3);
+    _line(7, -78, 20, -78, _white, 4);
   }
 
   void _star() {

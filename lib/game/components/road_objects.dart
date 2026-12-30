@@ -80,6 +80,7 @@ const powerNames = {
   Prop.star: 'مصونیت',
   Prop.shield: 'سپر',
   Prop.doubleScore: 'امتیاز دوبرابر',
+  Prop.dash: 'شتاب دوبرابر',
 };
 
 class _Collectible extends _RoadObject {

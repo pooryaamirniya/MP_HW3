@@ -12,39 +12,54 @@ class _Environment extends _ScenePart {
   }
 }
 
+class _Burst {
+  _Burst(this.label, this.tint, this.lane, this.raised);
+
+  static const duration = .68;
+  final String label;
+  final Color tint;
+  final double lane;
+  final bool raised;
+  double remaining = duration;
+}
+
 class _Effects extends _ScenePart {
   _Effects() : super(5);
-  double time = 0, x = 0, missionTime = 0;
+  final _bursts = <_Burst>[];
+  double missionTime = 0;
   Mission? mission;
-  Color tint = const Color(0xffffffff);
-  String label = '';
 
   void burst(String text, Color color) {
-    label = text;
-    tint = color;
-    time = .68;
-    x = run.player.x;
+    // A magnet can collect a reward on the very same row as a collision.
+    // Stack the labels, preserving the hit flash in either event order.
+    final raised = _bursts.any((b) => b.remaining > _Burst.duration - .18);
+    _bursts.add(_Burst(text, color, run.player.x, raised));
   }
 
   @override
   void update(double dt) {
-    time = max(0, time - dt);
+    for (final b in _bursts) {
+      b.remaining -= dt;
+    }
+    _bursts.removeWhere((b) => b.remaining <= 0);
     missionTime = max(0, missionTime - dt);
   }
 
   @override
   void render(Canvas c) {
-    if (time > 0) {
-      final progress = 1 - time / .68;
-      if (label == '-1' && progress < .34) {
+    for (final b in _bursts) {
+      final progress = 1 - b.remaining / _Burst.duration;
+      if (b.label == '-1' && progress < .34) {
         c.drawColor(
-          tint.withValues(alpha: (.34 - progress) * .84),
+          b.tint.withValues(alpha: (.34 - progress) * .84),
           BlendMode.srcOver,
         );
       }
       c.save();
-      c.translate(w * (.5 + .269 * x), h * .66);
-      final paint = Paint()..color = tint.withValues(alpha: 1 - progress);
+      c.translate(w * (.5 + .269 * b.lane), h * .66);
+      final paint = Paint()..color = b.tint.withValues(alpha: 1 - progress);
+      c.save();
+      if (b.raised) c.rotate(pi / 12);
       for (int i = 0; i < 12; i++) {
         c.rotate(pi / 6);
         final radius = unit * (.065 + .18 * progress);
@@ -57,30 +72,19 @@ class _Effects extends _ScenePart {
           paint,
         );
       }
-      _text(
-        c,
-        label,
-        -unit * (.21 + .18 * progress),
-        unit * .068,
-        tint,
-        min(1, time * 5),
-      );
+      c.restore();
+      _text(c, b, -unit * ((b.raised ? .325 : .21) + .18 * progress));
       c.restore();
     }
   }
 
-  void _text(
-    Canvas c,
-    String text,
-    double y,
-    double size,
-    Color color,
-    double alpha,
-  ) {
+  void _text(Canvas c, _Burst b, double y) {
+    final size = unit * .068;
+    final text = b.label;
     for (final stroke in [true, false]) {
       final brush = Paint()
-        ..color = (stroke ? const Color(0xff182449) : color).withValues(
-          alpha: alpha,
+        ..color = (stroke ? const Color(0xff182449) : b.tint).withValues(
+          alpha: min(1, b.remaining * 5),
         )
         ..style = stroke ? PaintingStyle.stroke : PaintingStyle.fill
         ..strokeJoin = StrokeJoin.round
@@ -99,8 +103,9 @@ class _Effects extends _ScenePart {
             ? TextDirection.ltr
             : TextDirection.rtl,
       )..layout();
-      final edge = (painter.width - w) / 2 + size * .3;
-      final center = (.269 * w * x).clamp(edge, -edge) - .269 * w * x;
+      final edge = max(0.0, (w - painter.width) / 2 - size * .3);
+      final shift = .269 * w * b.lane;
+      final center = shift.clamp(-edge, edge) - shift;
       painter.paint(
         c,
         Offset(center - painter.width / 2, y - painter.height / 2),

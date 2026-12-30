@@ -10,7 +10,13 @@ const prices = {
   Prop.laptop: 30,
   Prop.card: 50,
 };
-const powers = [Prop.shield, Prop.magnet, Prop.star, Prop.doubleScore];
+const powers = [
+  Prop.shield,
+  Prop.magnet,
+  Prop.star,
+  Prop.doubleScore,
+  Prop.dash,
+];
 const obstacles = [Prop.cone, Prop.bin, Prop.barrier, Prop.arch];
 
 class Placement {
@@ -25,6 +31,7 @@ class Placement {
 class Course {
   Course(this.random);
   final Random random;
+  final _bag = <Prop>[];
   double _next = 132;
   int _lastSafe = -1;
   int _rows = 0;
@@ -69,12 +76,22 @@ class Course {
       Placement(
         (at + _next) / 2,
         safe,
-        _rows % 4 == 2 ? powers[random.nextInt(4)] : _item(),
+        _rows % 4 == 2 ? _nextPower() : _item(),
       ),
     ];
   }
 
   double get nextMetre => _next;
+
+  // Every set of five drops contains all five powers, in a random order.
+  Prop _nextPower() {
+    if (_bag.isEmpty) {
+      _bag
+        ..addAll(powers)
+        ..shuffle(random);
+    }
+    return _bag.removeLast();
+  }
 
   Prop _item() {
     final roll = random.nextInt(100);
