@@ -21,19 +21,42 @@ const cast = [
 /// Write each profile as one snapshot so a debit and its unlock travel together.
 class Profile extends ChangeNotifier {
   Profile(this._prefs) {
-    final raw = _prefs.getString(_key);
-    if (raw == null) return;
-    final map = jsonDecode(raw) as Map<String, dynamic>;
-    coins = map['coins'] as int;
-    best = map['best'] as int;
-    sound = map['sound'] as bool;
-    leaders.addAll((map['leaders'] as List).cast<int>());
-    owned.addAll((map['owned'] as List).cast<int>());
-    runner = map['runner'] as int;
-    chaser = map['chaser'] as int;
-    final savedOutfits = map['outfits'] as List?;
-    if (savedOutfits != null && savedOutfits.length == cast.length) {
-      outfits.setAll(0, savedOutfits.cast<int>());
+    final raw = _prefs.get(_key);
+    if (raw is! String) return;
+    final Object? data;
+    try {
+      data = jsonDecode(raw);
+    } on FormatException {
+      return;
+    }
+    if (data is! Map<String, dynamic>) return;
+
+    // Keep valid fields even if a partial or older snapshot lacks others.
+    if (data['coins'] case int n when n >= 0) coins = n;
+    if (data['best'] case int n when n > 0) best = n;
+    if (data['sound'] case bool enabled) sound = enabled;
+    if (data['leaders'] case List<Object?> scores) {
+      leaders.addAll(scores.whereType<int>().where((score) => score > 0));
+    }
+    if (best > 0 && !leaders.contains(best)) leaders.add(best);
+    _rankScores();
+
+    if (data['owned'] case List<Object?> ids) {
+      owned.addAll(
+        ids.whereType<int>().where((id) => id >= 0 && id < cast.length),
+      );
+    }
+    if (data['runner'] case int id when id < 3 && owned.contains(id)) {
+      runner = id;
+    }
+    if (data['chaser'] case int id when id >= 3 && owned.contains(id)) {
+      chaser = id;
+    }
+    if (data['outfits'] case List<Object?> colors) {
+      for (final id in owned) {
+        if (id >= colors.length) continue;
+        if (colors[id] case int n when n >= 0 && n <= 2) outfits[id] = n;
+      }
     }
   }
 
@@ -82,11 +105,15 @@ class Profile extends ChangeNotifier {
 
   void record(int score) {
     if (score <= 0) return;
-    if (score > best) best = score;
     leaders.add(score);
-    leaders.sort((a, b) => b.compareTo(a));
-    if (leaders.length > 5) leaders.removeLast();
+    _rankScores();
     _save();
+  }
+
+  void _rankScores() {
+    leaders.sort((a, b) => b.compareTo(a));
+    if (leaders.length > 5) leaders.length = 5;
+    if (leaders.isNotEmpty) best = leaders.first;
   }
 
   void _save() {

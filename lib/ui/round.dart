@@ -24,14 +24,38 @@ class RoundScreen extends StatefulWidget {
 
 class _RoundScreenState extends State<RoundScreen> {
   SharifRushGame get game => widget.game;
-  Offset? _origin;
-  int? _pointer;
+  final _origins = <int, Offset>{};
+
+  @override
+  void initState() {
+    super.initState();
+    game.phase.addListener(_origins.clear);
+  }
+
+  @override
+  void didUpdateWidget(RoundScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (game != oldWidget.game) {
+      oldWidget.game.phase.removeListener(_origins.clear);
+      _origins.clear();
+      game.phase.addListener(_origins.clear);
+    }
+  }
+
+  @override
+  void dispose() {
+    game.phase.removeListener(_origins.clear);
+    super.dispose();
+  }
+
+  void _endTouch(PointerEvent event) => _origins.remove(event.pointer);
 
   void _swipe(PointerMoveEvent event) {
-    if (_origin == null || event.pointer != _pointer || !game.running) return;
-    final delta = event.localPosition - _origin!;
+    final origin = _origins[event.pointer];
+    if (origin == null || !game.running) return;
+    final delta = event.localPosition - origin;
     if (delta.distance < (game.size.x * .065).clamp(14.0, 32.0)) return;
-    _origin = null; // only the first crossing of the threshold per finger
+    _endTouch(event); // Only the first crossing per finger and per play phase.
     if (delta.dx.abs() > delta.dy.abs()) {
       game.input(delta.dx < 0 ? Action.left : Action.right);
     } else {
@@ -56,10 +80,11 @@ class _RoundScreenState extends State<RoundScreen> {
         Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: (event) {
-            _pointer = event.pointer;
-            _origin = event.localPosition;
+            if (game.running) _origins[event.pointer] = event.localPosition;
           },
           onPointerMove: _swipe,
+          onPointerUp: _endTouch,
+          onPointerCancel: _endTouch,
           child: GameWidget<SharifRushGame>(game: game),
         ),
         ValueListenableBuilder(
